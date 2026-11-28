@@ -3,8 +3,9 @@
 #include <windows.h>
 #include <shlobj_core.h>
 
-#include "ad2_iat.h"
+#include "ad2/ad2_iat.h"
 #include "mod.h"
+#include "utilities/name_of.h"
 
 namespace
 {
@@ -32,7 +33,7 @@ namespace
 	{
 		assert(createFileWOrig);
 		HANDLE result = createFileWOrig(lpFileName, dwDesiredAccess, dwShareMode, lpSecurityAttributes, dwCreationDisposition, dwFlagsAndAttributes, hTemplateFile);
-		mod::Log(category, "CreateFileW {} (result={}, error={})", LPCWSTRToString(lpFileName), result, GetLastError());
+		mod::LogVerbose(category, "CreateFileW {} (result={}, error={})", LPCWSTRToString(lpFileName), result, GetLastError());
 		return result;
 	}
 
@@ -40,7 +41,7 @@ namespace
 	{
 		assert(getFileAttributesWOrig);
 		DWORD result = getFileAttributesWOrig(lpFileName);
-		mod::Log(category, "GetFileAttributesW {} (result={:#x}{}, error={})", LPCWSTRToString(lpFileName), result, (result == INVALID_FILE_ATTRIBUTES ? " NOT-FOUND" : ""), GetLastError());
+		mod::LogVerbose(category, "GetFileAttributesW {} (result={:#x}{}, error={})", LPCWSTRToString(lpFileName), result, (result == INVALID_FILE_ATTRIBUTES ? " NOT-FOUND" : ""), GetLastError());
 		return result;
 	}
 
@@ -58,18 +59,18 @@ namespace
 		HRESULT result = shGetKnownFolderOrig(rfid, dwFlags, hToken, ppszPath);
 		if (result == S_OK && ppszPath && *ppszPath)
 		{
-			mod::Log(category, "SHGetKnownFolderPath {} -> {}", guidString, LPCWSTRToString(*ppszPath));
+			mod::LogVerbose(category, "SHGetKnownFolderPath {} -> {}", guidString, LPCWSTRToString(*ppszPath));
 		}
 		else
 		{
-			mod::Log(category, "SHGetKnownFolderPath {} FAILED hr={:#010X}", guidString, static_cast<unsigned long>(result));
+			mod::LogVerbose(category, "SHGetKnownFolderPath {} FAILED hr={:#010X}", guidString, static_cast<unsigned long>(result));
 		}
 
 		return result;
 	}
 }
 
-bool filesystem_logging::InstallHooks()
+bool debug::filesystem_logging::InstallHooks()
 {
 	return ad2::iat::HookIatForKernel(NAME_OF(CreateFileW), CreateFileWHook, createFileWOrig) &&
 		ad2::iat::HookIatForKernel(NAME_OF(GetFileAttributesW), GetFileAttributesWHook, getFileAttributesWOrig) &&

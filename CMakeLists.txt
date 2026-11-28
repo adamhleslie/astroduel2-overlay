@@ -24,15 +24,16 @@ find_package(SDL3 CONFIG REQUIRED)
 # TODO: Add VERSIONINFO resource script https://learn.microsoft.com/en-us/windows/win32/menurc/versioninfo-resource
 # Overlay -> steam_api64 proxy
 add_library(steam_api64 SHARED
-    src/dllmain.cpp
     src/mod.cpp
-    src/ad2.cpp
-    src/steam_forwards.cpp
-    src/filesystem_logging.cpp
     src/level_pool.cpp
     src/overlay.cpp
-    src/ad2_iat.cpp
+    src/core/steam_forwards.cpp
+    src/core/dllmain.cpp
+    src/ad2/ad2.cpp
+    src/ad2/ad2_iat.cpp
+    src/debug/filesystem_logging.cpp
 )
+target_include_directories(steam_api64 PRIVATE src)
 target_compile_options(steam_api64 PRIVATE /W4 /utf-8)
 target_compile_options(steam_api64 PRIVATE $<$<CONFIG:RelWithDebInfo>:-UNDEBUG>) # Remove NDEBUG compile definition in RelWithDebInfo for assert support
 target_compile_definitions(steam_api64 PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN) # Windows header include options

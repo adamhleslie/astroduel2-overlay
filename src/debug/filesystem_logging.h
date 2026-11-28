@@ -1,6 +1,6 @@
 #pragma once
 
-namespace filesystem_logging
+namespace debug::filesystem_logging
 {
 	bool InstallHooks();
 }

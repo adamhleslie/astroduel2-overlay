@@ -7,8 +7,9 @@
 #include <SDL3/SDL_version.h>
 
 #include "mod.h"
-#include "ad2_iat.h"
+#include "ad2/ad2_iat.h"
 #include "level_pool.h"
+#include "utilities/name_of.h"
 
 namespace
 {
@@ -146,7 +147,7 @@ namespace
 					ImGui::Separator();
 
 					// Level Pool Editor
-					level_pool::DrawUi();
+					level_pool::OnDrawOverlay();
 
 					ImGui::End();
 				}

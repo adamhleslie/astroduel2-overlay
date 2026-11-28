@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "ad2.h"
+#include "ad2/ad2.h"
 
 /* versus level pool - per-world level loading and pool customization
  * When initialized, enumerates every subdirectory of <resources>/levels/versus/<world>
@@ -58,5 +58,5 @@ namespace level_pool
 
 	void Init();
 	bool InstallHooks();
-	void DrawUi();
+	void OnDrawOverlay();
 }

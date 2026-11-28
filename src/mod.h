@@ -9,8 +9,6 @@
 #include <format>
 #include <enchantum/std_format.hpp>
 
-#define NAME_OF(x) #x
-
 // Core of the mod, including the Main function and logging functionality
 namespace mod
 {

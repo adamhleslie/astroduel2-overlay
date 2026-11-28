@@ -8,9 +8,9 @@
 #include <shlobj_core.h>
 #include <winnt.h>
 
-#include "ad2.h"
-#include "ad2_addresses.h"
-#include "filesystem_logging.h"
+#include "ad2/ad2.h"
+#include "ad2/ad2_addresses.h"
+#include "debug/filesystem_logging.h"
 #include "level_pool.h"
 #include "overlay.h"
 
@@ -139,6 +139,6 @@ void mod::Main()
 	// Install Import Address Table hooks
 	if constexpr (verboseLoggingEnabled)
 	{
-		filesystem_logging::InstallHooks();
+		debug::filesystem_logging::InstallHooks();
 	}
 }

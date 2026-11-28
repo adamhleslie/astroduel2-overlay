@@ -13,8 +13,9 @@
 #include <imgui.h>
 
 #include "mod.h"
-#include "ad2_addresses.h"
-#include "extensions_enchantum.h"
+#include "ad2/ad2_addresses.h"
+#include "utilities/extensions_enchantum.h"
+#include "utilities/name_of.h"
 
 namespace
 {
@@ -488,7 +489,7 @@ std::optional<std::reference_wrapper<const level_pool::Level>> level_pool::World
 
 #pragma endregion
 
-void level_pool::DrawUi()
+void level_pool::OnDrawOverlay()
 {
 	ImGui::Text("VERSUS LEVEL POOL");
 	if (!isInitialized || worlds.empty())

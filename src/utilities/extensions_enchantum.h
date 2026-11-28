@@ -6,8 +6,8 @@
 #include <string>
 #include <type_traits>
 
-#include "enchantum/common.hpp"
-#include "enchantum/enchantum.hpp"
+#include <enchantum/common.hpp>
+#include <enchantum/enchantum.hpp>
 
 // Extension functions for the enchantum library
 namespace ext::enchantum
