@@ -3,21 +3,16 @@
 #include <array>
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
-#include <mutex>
-#include <shlobj_core.h>
-#include <winnt.h>
 
 #include "ad2/ad2.h"
 #include "ad2/ad2_addresses.h"
 #include "debug/filesystem_logging.h"
 #include "level_pool.h"
 #include "overlay.h"
+#include "debug/log.h"
 
 // extern globals
 HINSTANCE mod::dllModule = nullptr;
-std::mutex mod::detail::logMutex;
-std::ofstream mod::detail::logStream;
 
 namespace
 {
@@ -46,63 +41,24 @@ namespace
 		{
 			if (memcmp(prologue, ad2::addresses::unpackedPrologue.data(), ad2::addresses::unpackedPrologue.size()) == 0)
 			{
-				mod::Log(unpackCategory, "Unpacked after {:.2f}s", getDuration());
+				debug::Log(unpackCategory, "Unpacked after {:.2f}s", getDuration());
 				return true;
 			}
 			if ((i % unpackLogModulo == 0) && (++logCount <= unpackMaxLogCount))
 			{
-				mod::Log(unpackCategory, "Still packed after {:.2f}s ...", getDuration());
+				debug::Log(unpackCategory, "Still packed after {:.2f}s ...", getDuration());
 			}
 			Sleep(unpackTestDelayMs);
 		}
 
-		mod::Log(unpackCategory, "TIMEOUT after {} - packed bytes at +0x26cce0: {:02X} {:02X} {:02X} .. {:02X} {:02X} {:02X}", getDuration(), prologue[0], prologue[1], prologue[2], prologue[17], prologue[18], prologue[19]);
+		debug::Log(unpackCategory, "TIMEOUT after {} - packed bytes at +0x26cce0: {:02X} {:02X} {:02X} .. {:02X} {:02X} {:02X}", getDuration(), prologue[0], prologue[1], prologue[2], prologue[17], prologue[18], prologue[19]);
 		return false;
-	}
-
-	bool InitLog()
-	{
-		// Construct the path to the log file
-		std::filesystem::path logFilePath;
-		{
-			// Get the local app data path on windows, which our log file is relative to
-			PWSTR appDataPath;
-			if (SHGetKnownFolderPath(mod::logFileFolderId, 0, nullptr, &appDataPath) != S_OK)
-			{
-				// Could not retrieve the local app data path
-				CoTaskMemFree(appDataPath);
-				return false;
-			}
-			logFilePath = std::filesystem::path{appDataPath};
-			CoTaskMemFree(appDataPath);
-		}
-		logFilePath.append(mod::logFile);
-
-		if (!logFilePath.has_filename())
-		{
-			// No file provided
-			return false;
-		}
-
-		if (logFilePath.has_parent_path())
-		{
-			std::error_code error;
-			std::filesystem::create_directories(logFilePath.parent_path(), error);
-			if (error.value())
-			{
-				// Could not create directories
-				return false;
-			}
-		}
-
-		mod::detail::logStream.open(logFilePath, std::ofstream::out | std::ofstream::trunc);
-		return mod::detail::logStream.is_open();
 	}
 }
 
 void mod::Main()
 {
-	if (!InitLog())
+	if (!debug::InitLog())
 	{
 		// TODO: Display error in overlay
 		return;
@@ -110,11 +66,11 @@ void mod::Main()
 
 	if (!ad2::Init())
 	{
-		Log(category, "ABORTING - ad2 not initialized");
+		debug::Log(category, "ABORTING - ad2 not initialized");
 		return;
 	}
 
-	Log(category, "build {} {} | pid={} | dllModule={} ad2Module={}", __DATE__, __TIME__, GetCurrentProcessId(), reinterpret_cast<void*>(dllModule), reinterpret_cast<void*>(ad2::ad2Module));
+	debug::Log(category, "build {} {} | pid={} | dllModule={} ad2Module={}", __DATE__, __TIME__, GetCurrentProcessId(), reinterpret_cast<void*>(dllModule), reinterpret_cast<void*>(ad2::ad2Module));
 
 	// Read files from disk to build our level pool asap, since we are in a race condition against the game thread's unpack + file loading
 	level_pool::Init();
@@ -122,22 +78,20 @@ void mod::Main()
 	// Wait until VMP has unpacked the image in place
 	if (!WaitForUnpack())
 	{
-		Log(category, "ABORTING - game not unpacked");
+		debug::Log(category, "ABORTING - game not unpacked");
 		return;
 	}
 
 	// Initialize the overlay
 	if (!overlay::Init())
 	{
-		Log(category, "ABORTING - overlay not initialized");
+		debug::Log(category, "ABORTING - overlay not initialized");
 		return;
 	}
 
-	// Install level pool's hooks
+	// Install hooks
 	level_pool::InstallHooks();
-
-	// Install Import Address Table hooks
-	if constexpr (verboseLoggingEnabled)
+	if constexpr (debug::verboseLoggingEnabled)
 	{
 		debug::filesystem_logging::InstallHooks();
 	}

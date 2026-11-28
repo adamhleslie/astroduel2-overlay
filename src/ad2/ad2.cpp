@@ -2,7 +2,7 @@
 
 #include <MinHook.h>
 
-#include "mod.h"
+#include "debug/log.h"
 
 // extern globals
 HINSTANCE ad2::ad2Module = nullptr;
@@ -28,20 +28,20 @@ bool ad2::Init()
 		}
 		else
 		{
-			mod::Log(category, "No parent path for ad2Module {}", ad2ModulePathString);
+			debug::Log(category, "No parent path for ad2Module {}", ad2ModulePathString);
 			return false;
 		}
 	}
 	else
 	{
-		mod::Log(category, "GetModuleFileName for ad2Module FAILED");
+		debug::Log(category, "GetModuleFileName for ad2Module FAILED");
 		return false;
 	}
 
 	// Initialize Minhook for the ad2::functions hooking utilities
 	if (MH_Initialize() != MH_OK)
 	{
-		mod::Log(category, "MH_Initialize FAILED");
+		debug::Log(category, "MH_Initialize FAILED");
 		return false;
 	}
 

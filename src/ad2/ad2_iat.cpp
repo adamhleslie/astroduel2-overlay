@@ -1,6 +1,6 @@
 #include "ad2_iat.h"
 
-#include "mod.h"
+#include "debug/log.h"
 #include "ad2_addresses.h"
 
 namespace
@@ -12,7 +12,7 @@ bool ad2::iat::HookIat(uintptr_t address, uintptr_t hookAddress, const std::stri
 {
 	if (!address)
 	{
-		mod::Log(category, "{} - address is null", name);
+		debug::Log(category, "{} - address is null", name);
 		return false;
 	}
 
@@ -30,15 +30,15 @@ bool ad2::iat::HookIat(uintptr_t address, uintptr_t hookAddress, const std::stri
 			DWORD oldProtect = 0;
 			if (!VirtualProtect(slotAddress, 8, newProtect, &oldProtect))
 			{
-				mod::Log(category, "{} - VirtualProtect FAILED {}", name, GetLastError());
+				debug::Log(category, "{} - VirtualProtect FAILED {}", name, GetLastError());
 				return false;
 			}
 			*slotAddress = hookAddress;
 			VirtualProtect(slotAddress, 8, oldProtect, &newProtect);
-			mod::Log(category, "{} - PATCHED slot @base0x+{} (orig={})", name, slotOffset, reinterpret_cast<void*>(address));
+			debug::Log(category, "{} - PATCHED slot @base0x+{} (orig={})", name, slotOffset, reinterpret_cast<void*>(address));
 			return true;
 		}
 	}
-	mod::Log(category, "{} - slot NOT FOUND in IAT {}..{}", name, addresses::iatRegionStart, addresses::iatRegionEnd);
+	debug::Log(category, "{} - slot NOT FOUND in IAT {}..{}", name, addresses::iatRegionStart, addresses::iatRegionEnd);
 	return false;
 }

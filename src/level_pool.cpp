@@ -12,10 +12,10 @@
 #include <enchantum/array.hpp>
 #include <imgui.h>
 
-#include "mod.h"
 #include "ad2/ad2_addresses.h"
 #include "utilities/extensions_enchantum.h"
 #include "utilities/name_of.h"
+#include "debug/log.h"
 
 namespace
 {
@@ -140,11 +140,11 @@ namespace
 
 		if (world.levels.size() < 2)
 		{
-			mod::Log(category, "WARNING {}: only {} level(s) found (< 2) - {}",
+			debug::Log(category, "WARNING {}: only {} level(s) found (< 2) - {}",
 				world.name, world.levels.size(), activeCount, (activeCount == 1 ? "pool count faked to 2 (single-map mode)" : "crash expected"));
 		}
 
-		mod::Log(category, "{}: {} levels in pool ({} cash grab maps skipped){}",
+		debug::Log(category, "{}: {} levels in pool ({} cash grab maps skipped){}",
 			world.name, world.levels.size(), cashGrabLevels, (!enchantum::contains(world.type)) ? " [worldType unknown, will be unused]" : "");
 	}
 
@@ -155,7 +155,7 @@ namespace
 			world.SetLevelsActive(active);
 		}
 
-		mod::Log(category, "{} all worlds -- count={} applied to every world", active ? "RESET" : "CLEAR", active);
+		debug::Log(category, "{} all worlds -- count={} applied to every world", active ? "RESET" : "CLEAR", active);
 	}
 
 	void SetCustomLevelsActive(bool active)
@@ -165,7 +165,7 @@ namespace
 			world.SetCustomLevelsActive(active);
 		}
 
-		mod::Log(category, "{} all worlds -- count={} applied to every world", active ? "RESET" : "CLEAR", active);
+		debug::Log(category, "{} all worlds -- count={} applied to every world", active ? "RESET" : "CLEAR", active);
 	}
 
 	std::optional<std::reference_wrapper<const level_pool::World>> GetWorld(ad2::WorldType type)
@@ -270,17 +270,17 @@ namespace
 			{
 				if (override > 0)
 				{
-					mod::Log(worldDataCategory, "Override: worldType={}({}) levelCount={} -> {}", worldType, world.type, worldConfig->levelCount, override);
+					debug::Log(worldDataCategory, "Override: worldType={}({}) levelCount={} -> {}", worldType, world.type, worldConfig->levelCount, override);
 					result->levelCount = override;
 				}
 				else
 				{
-					mod::Log(worldDataCategory, "Failed Override: worldType={}({}) levelCount={} -> 0", worldType, world.type, worldConfig->levelCount);
+					debug::Log(worldDataCategory, "Failed Override: worldType={}({}) levelCount={} -> 0", worldType, world.type, worldConfig->levelCount);
 				}
 			}
 		}
 
-		mod::LogVerbose(worldDataCategory, "worldType={}({}) levelCount={} caller={}", worldType,
+		debug::LogVerbose(worldDataCategory, "worldType={}({}) levelCount={} caller={}", worldType,
 			ext::enchantum::cast_or(worldType, ad2::WorldType::Invalid), worldConfig->levelCount, ad2::MemoryOffset{ad2::functions::GetCallerReturnAddress()});
 
 		return result;
@@ -305,7 +305,7 @@ namespace
 				if (auto levelOpt = GetRandomLevel(world.type))
 				{
 					const level_pool::Level& level = levelOpt.value();
-					mod::Log(levelCategory, "Random: {}", level.gamePath);
+					debug::Log(levelCategory, "Random: {}", level.gamePath);
 					return levelOpt;
 				}
 			}
@@ -319,12 +319,12 @@ namespace
 					return std::nullopt;
 				}
 
-				mod::Log(levelCategory, "Override: world={}({}) slot={} -> {}", worldType, world.type, slot, level.name);
+				debug::Log(levelCategory, "Override: world={}({}) slot={} -> {}", worldType, world.type, slot, level.name);
 				return levelOpt;
 			}
 			else
 			{
-				mod::Log(levelCategory, "Failed Override: world={}({}) slot={} -> no slot (outside active pool)", worldType, world.type, slot);
+				debug::Log(levelCategory, "Failed Override: world={}({}) slot={} -> no slot (outside active pool)", worldType, world.type, slot);
 				return std::nullopt;
 			}
 		}
@@ -342,7 +342,7 @@ namespace
 			*levelPathOut = levelOpt->get().gamePath;
 		}
 
-		mod::LogVerbose(levelCategory, "world={}({}) levelNum={} forUi={} path=\"{}\" caller={}",
+		debug::LogVerbose(levelCategory, "world={}({}) levelNum={} forUi={} path=\"{}\" caller={}",
 		         worldType, ext::enchantum::cast_or(worldType, ad2::WorldType::Invalid), levelNum, forUi, *levelPathOut, ad2::MemoryOffset{ad2::functions::GetCallerReturnAddress()});
 	}
 #pragma endregion
@@ -390,7 +390,7 @@ void level_pool::World::SetLevelsActive(bool active)
 	}
 
 	UpdateSlots();
-	mod::Log(category, "{} set all levels {}", name, active ? "active" : "inactive");
+	debug::Log(category, "{} set all levels {}", name, active ? "active" : "inactive");
 }
 
 void level_pool::World::SetLevelsActive(std::function<bool(const Level&, size_t)> activeCallback)
@@ -411,7 +411,7 @@ void level_pool::World::SetLevelsActive(std::function<bool(const Level&, size_t)
 	}
 
 	UpdateSlots();
-	mod::Log(category, "{} set {} levels active, {} levels inactive", name, activeCount, inactiveCount);
+	debug::Log(category, "{} set {} levels active, {} levels inactive", name, activeCount, inactiveCount);
 }
 
 void level_pool::World::SetLevelsActive(bool active, std::function<bool(const Level&, size_t)> shouldModifyCallback)
@@ -427,7 +427,7 @@ void level_pool::World::SetLevelsActive(bool active, std::function<bool(const Le
 	}
 
 	UpdateSlots();
-	mod::Log(category, "{} set {} levels {}", name, modifiedCount, active ? "active" : "inactive");
+	debug::Log(category, "{} set {} levels {}", name, modifiedCount, active ? "active" : "inactive");
 }
 
 void level_pool::World::SetCustomLevelsActive(bool active)
@@ -504,12 +504,13 @@ void level_pool::OnDrawOverlay()
 		}
 		World& selectedWorld = worlds[selectedWorldIndex];
 
+		// TODO: Add "Open log" button
 		// Global Actions
 		if (ImGui::Button("Open res folder"))
 		{
 			std::string resourcesPathString = ad2::resourcesPath.string();
 			ShellExecuteA(nullptr, "open", resourcesPathString.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-			mod::Log(category, "Opened res folder {}", resourcesPathString);
+			debug::Log(category, "Opened res folder {}", resourcesPathString);
 		}
 		ImGui::SameLine();
 		if (ImGui::Button("Reset All Worlds"))
@@ -570,7 +571,7 @@ void level_pool::OnDrawOverlay()
 				}
 				if (ImGui::Button("Reload"))
 				{
-					mod::Log("DEBUG", "Reload");
+					debug::Log("DEBUG", "Reload");
 					ImGui::CloseCurrentPopup();
 				}
 				ImGui::EndPopup();
@@ -623,14 +624,14 @@ void level_pool::Init()
 	worldIndexByType.fill(static_cast<size_t>(-1));
 	if (ad2::resourcesPath.empty())
 	{
-		mod::Log(category, "Resources Path not defined");
+		debug::Log(category, "Resources Path not defined");
 		return;
 	}
 
 	std::filesystem::path versusLevelsPath = ad2::resourcesPath.append("levels").append("versus");
 	if (!std::filesystem::is_directory(versusLevelsPath))
 	{
-		mod::Log(category, "Versus Levels Path is not a valid directory {}", versusLevelsPath.string());
+		debug::Log(category, "Versus Levels Path is not a valid directory {}", versusLevelsPath.string());
 		return;
 	}
 
@@ -644,7 +645,7 @@ void level_pool::Init()
 		}
 	}
 
-	mod::Log(category, "{} worlds found under {}", worldCount, versusLevelsPath.string());
+	debug::Log(category, "{} worlds found under {}", worldCount, versusLevelsPath.string());
 	isInitialized = true;
 }
 

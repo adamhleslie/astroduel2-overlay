@@ -6,7 +6,7 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_version.h>
 
-#include "mod.h"
+#include "debug/log.h"
 #include "ad2/ad2_iat.h"
 #include "level_pool.h"
 #include "utilities/name_of.h"
@@ -37,13 +37,13 @@ namespace
 		SDL_GLContext glContext = sdl_gl_createContextOrig(window);
 		if (!glContext)
 		{
-			mod::Log(category, "ERROR - CreateContext failed");
+			debug::Log(category, "ERROR - CreateContext failed");
 			return glContext;
 		}
 
 		if (!IMGUI_CHECKVERSION())
 		{
-			mod::Log(category, "ERROR - imgui version mismatch");
+			debug::Log(category, "ERROR - imgui version mismatch");
 			return glContext;
 		}
 
@@ -68,13 +68,13 @@ namespace
 		// Setup imgui backends
 		if (!ImGui_ImplSDL3_InitForOpenGL(window, glContext))
 		{
-			mod::Log(category, "ERROR - ImGui_ImplSDL3_InitForOpenGL failed");
+			debug::Log(category, "ERROR - ImGui_ImplSDL3_InitForOpenGL failed");
 			return glContext;
 		}
 
 		if (!ImGui_ImplOpenGL3_Init(glslVersion.data()))
 		{
-			mod::Log(category, "ERROR - ImGui_ImplOpenGL3_Init failed for glsl version \"{}\"", glslVersion);
+			debug::Log(category, "ERROR - ImGui_ImplOpenGL3_Init failed for glsl version \"{}\"", glslVersion);
 			return glContext;
 		}
 
@@ -91,7 +91,7 @@ namespace
 		ImGui_ImplSDL3_Shutdown();
 		ImGui::DestroyContext();
 
-		mod::Log(category, "Overlay deinitialized");
+		debug::Log(category, "Overlay deinitialized");
 		return sdl_gl_destroyContextOrig(context);
 	}
 
@@ -122,7 +122,7 @@ namespace
 				SDL_HideCursor();
 			}
 
-			mod::Log(category, "Overlay {}", isOverlayVisible ? "shown" : "hidden");
+			debug::Log(category, "Overlay {}", isOverlayVisible ? "shown" : "hidden");
 		}
 
 		wasHotkeyDown = isHotkeyDown;
@@ -165,7 +165,7 @@ bool overlay::Init()
 	assert(!isInitialized);
 
 	const int sdlVersion = SDL_GetVersion();
-	mod::Log(category, "SDL Version: {}.{}.{}", SDL_VERSIONNUM_MAJOR(sdlVersion), SDL_VERSIONNUM_MINOR(sdlVersion), SDL_VERSIONNUM_MICRO(sdlVersion));
+	debug::Log(category, "SDL Version: {}.{}.{}", SDL_VERSIONNUM_MAJOR(sdlVersion), SDL_VERSIONNUM_MINOR(sdlVersion), SDL_VERSIONNUM_MICRO(sdlVersion));
 
 	// Cache pointer to keyboard for future polling
 	keyboardState = SDL_GetKeyboardState(nullptr);
@@ -180,6 +180,6 @@ bool overlay::Init()
 	}
 
 	isInitialized = true;
-	mod::Log(category, "Overlay initialized");
+	debug::Log(category, "Overlay initialized");
 	return true;
 }

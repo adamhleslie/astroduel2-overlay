@@ -5,6 +5,7 @@
 
 #include "ad2.h"
 #include "ad2_memory_offset.h"
+#include "debug/log.h"
 
 namespace ad2::functions
 {
@@ -22,16 +23,16 @@ namespace ad2::functions
 		LPVOID* originalAddress = reinterpret_cast<LPVOID*>(&original);
 		if (MH_CreateHook(targetAddress, hookAddress, originalAddress) != MH_OK)
 		{
-			mod::Log(detail::category, "{} - MH_CreateHook failed at {}", name, target);
+			debug::Log(detail::category, "{} - MH_CreateHook failed at {}", name, target);
 			return false;
 		}
 		if (MH_EnableHook(targetAddress) != MH_OK)
 		{
-			mod::Log(detail::category, "{} - MH_EnableHook failed at {}", name, target);
+			debug::Log(detail::category, "{} - MH_EnableHook failed at {}", name, target);
 			MH_RemoveHook(targetAddress);
 			return false;
 		}
-		mod::Log(detail::category, "{} - Hook installed at {}", name, target);
+		debug::Log(detail::category, "{} - Hook installed at {}", name, target);
 		return true;
 	}
 

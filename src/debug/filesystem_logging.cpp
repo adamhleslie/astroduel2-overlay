@@ -4,7 +4,7 @@
 #include <shlobj_core.h>
 
 #include "ad2/ad2_iat.h"
-#include "mod.h"
+#include "log.h"
 #include "utilities/name_of.h"
 
 namespace
@@ -33,7 +33,7 @@ namespace
 	{
 		assert(createFileWOrig);
 		HANDLE result = createFileWOrig(lpFileName, dwDesiredAccess, dwShareMode, lpSecurityAttributes, dwCreationDisposition, dwFlagsAndAttributes, hTemplateFile);
-		mod::LogVerbose(category, "CreateFileW {} (result={}, error={})", LPCWSTRToString(lpFileName), result, GetLastError());
+		debug::LogVerbose(category, "CreateFileW {} (result={}, error={})", LPCWSTRToString(lpFileName), result, GetLastError());
 		return result;
 	}
 
@@ -41,7 +41,7 @@ namespace
 	{
 		assert(getFileAttributesWOrig);
 		DWORD result = getFileAttributesWOrig(lpFileName);
-		mod::LogVerbose(category, "GetFileAttributesW {} (result={:#x}{}, error={})", LPCWSTRToString(lpFileName), result, (result == INVALID_FILE_ATTRIBUTES ? " NOT-FOUND" : ""), GetLastError());
+		debug::LogVerbose(category, "GetFileAttributesW {} (result={:#x}{}, error={})", LPCWSTRToString(lpFileName), result, (result == INVALID_FILE_ATTRIBUTES ? " NOT-FOUND" : ""), GetLastError());
 		return result;
 	}
 
@@ -59,11 +59,11 @@ namespace
 		HRESULT result = shGetKnownFolderOrig(rfid, dwFlags, hToken, ppszPath);
 		if (result == S_OK && ppszPath && *ppszPath)
 		{
-			mod::LogVerbose(category, "SHGetKnownFolderPath {} -> {}", guidString, LPCWSTRToString(*ppszPath));
+			debug::LogVerbose(category, "SHGetKnownFolderPath {} -> {}", guidString, LPCWSTRToString(*ppszPath));
 		}
 		else
 		{
-			mod::LogVerbose(category, "SHGetKnownFolderPath {} FAILED hr={:#010X}", guidString, static_cast<unsigned long>(result));
+			debug::LogVerbose(category, "SHGetKnownFolderPath {} FAILED hr={:#010X}", guidString, static_cast<unsigned long>(result));
 		}
 
 		return result;

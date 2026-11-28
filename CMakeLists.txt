@@ -32,6 +32,7 @@ add_library(steam_api64 SHARED
     src/ad2/ad2.cpp
     src/ad2/ad2_iat.cpp
     src/debug/filesystem_logging.cpp
+    src/debug/log.cpp
 )
 target_include_directories(steam_api64 PRIVATE src)
 target_compile_options(steam_api64 PRIVATE /W4 /utf-8)
