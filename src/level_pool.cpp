@@ -19,6 +19,12 @@
 namespace
 {
 	constexpr std::string_view category = "level-pool";
+	constexpr std::string_view worldDataCategory = "get-world-data";
+	constexpr std::string_view levelCategory = "get-level";
+
+	// Hooked game functions
+	decltype(ad2::addresses::getWorldData)::Type* getWorldDataOrig = nullptr;
+	decltype(ad2::addresses::getLevelPath)::Type* getLevelPathOrig = nullptr;
 
 	bool isInitialized = false;
 	std::vector<level_pool::World> worlds;
@@ -141,34 +147,6 @@ namespace
 			world.name, world.levels.size(), cashGrabLevels, (!enchantum::contains(world.type)) ? " [worldType unknown, will be unused]" : "");
 	}
 
-	void PoolInit()
-	{
-		if (ad2::resourcesPath.empty())
-		{
-			mod::Log(category, "Resources Path not defined");
-			return;
-		}
-
-		std::filesystem::path versusLevelsPath = ad2::resourcesPath.append("levels").append("versus");
-		if (!std::filesystem::is_directory(versusLevelsPath))
-		{
-			mod::Log(category, "Versus Levels Path is not a valid directory {}", versusLevelsPath.string());
-			return;
-		}
-
-		int worldCount = 0;
-		for (auto& directoryEntry : std::filesystem::directory_iterator(versusLevelsPath, std::filesystem::directory_options::skip_permission_denied))
-		{
-			if (directoryEntry.is_directory())
-			{
-				AddWorld(directoryEntry.path());
-				++worldCount;
-			}
-		}
-
-		mod::Log(category, "{} worlds found under {}", worldCount, versusLevelsPath.string());
-	}
-
 	void SetAllLevelsActive(bool active)
 	{
 		for (level_pool::World& world : worlds)
@@ -188,6 +166,185 @@ namespace
 
 		mod::Log(category, "{} all worlds -- count={} applied to every world", active ? "RESET" : "CLEAR", active);
 	}
+
+	std::optional<std::reference_wrapper<const level_pool::World>> GetWorld(ad2::WorldType type)
+	{
+		if (enchantum::contains(type))
+		{
+			size_t index = worldIndexByType[type];
+			if (index != static_cast<size_t>(-1))
+			{
+				return worlds[index];
+			}
+		}
+
+		return std::nullopt;
+	}
+
+	std::optional<std::reference_wrapper<const level_pool::World>> GetWorld(std::underlying_type_t<ad2::WorldType> underlyingType)
+	{
+		if (auto typeOpt = enchantum::cast<ad2::WorldType>(underlyingType))
+		{
+			return GetWorld(*typeOpt);
+		}
+
+		return std::nullopt;
+	}
+
+	std::optional<std::reference_wrapper<const level_pool::Level>> GetRandomLevel(ad2::WorldType worldType)
+	{
+		if (randMode == level_pool::RandMode::Off)
+		{
+			return std::nullopt;
+		}
+
+		std::vector<std::reference_wrapper<const level_pool::Level>> levels;
+		auto addLevels = [&levels](std::optional<std::reference_wrapper<const level_pool::World>> worldOpt, bool activeOnly)
+		{
+			if (worldOpt)
+			{
+				const level_pool::World& world = *worldOpt;
+				for (const level_pool::Level& level : world.levels)
+				{
+					if (level.active || !activeOnly)
+					{
+						levels.emplace_back(level);
+					}
+				}
+			}
+		};
+
+		switch (randMode)
+		{
+			case level_pool::RandMode::WorldActive:
+			{
+				addLevels(GetWorld(worldType), true);
+				break;
+			}
+			case level_pool::RandMode::World:
+			{
+				addLevels(GetWorld(worldType), false);
+				break;
+			}
+			case level_pool::RandMode::AnyActive:
+			{
+				for (ad2::WorldType worldTypeCustom : enchantum::values_generator<ad2::WorldType>)
+				{
+					addLevels(GetWorld(worldTypeCustom), true);
+				}
+				break;
+			}
+			case level_pool::RandMode::Any:
+			{
+				for (ad2::WorldType worldTypeCustom : enchantum::values_generator<ad2::WorldType>)
+				{
+					addLevels(GetWorld(worldTypeCustom), false);
+				}
+				break;
+			}
+		}
+
+		if (levels.empty())
+		{
+			return std::nullopt;
+		}
+
+		std::uniform_int_distribution randDistribution{1, static_cast<int>(levels.size())};
+		return levels[randDistribution(randEngine)];
+	}
+
+#pragma region Hooks
+	// Replace the requested world data's level count with our custom count from the level pool
+	ad2::WorldData* GetWorldDataHook(ad2::WorldData* worldConfig, int worldType)
+	{
+		assert(getWorldDataOrig);
+		ad2::WorldData* result = getWorldDataOrig(worldConfig, worldType);
+		assert(result == worldConfig);
+
+		if (auto worldOpt = GetWorld(worldType))
+		{
+			const level_pool::World& world = *worldOpt;
+			int override = world.GetLevelCountForGame();
+			if (override != result->levelCount)
+			{
+				if (override > 0)
+				{
+					mod::Log(worldDataCategory, "Override: worldType={}({}) levelCount={} -> {}", worldType, world.type, worldConfig->levelCount, override);
+					result->levelCount = override;
+				}
+				else
+				{
+					mod::Log(worldDataCategory, "Failed Override: worldType={}({}) levelCount={} -> 0", worldType, world.type, worldConfig->levelCount);
+				}
+			}
+		}
+
+		mod::LogVerbose(worldDataCategory, "worldType={}({}) levelCount={} caller={}", worldType,
+			ext::enchantum::cast_or(worldType, ad2::WorldType::Invalid), worldConfig->levelCount, ad2::MemoryOffset{ad2::functions::GetCallerReturnAddress()});
+
+		return result;
+	}
+
+	std::optional<std::reference_wrapper<const level_pool::Level>> GetCustomLevel(int worldType, int slot)
+	{
+		assert(level_pool::IsInitialized());
+		if (*ad2::addresses::versusMode == ad2::VersusMode::CashGrab)
+		{
+			// Cash grab not supported
+			return std::nullopt;
+		}
+
+		if (auto worldOpt = GetWorld(worldType))
+		{
+			const level_pool::World& world = *worldOpt;
+
+			// If not deathmatch, apply custom randomization
+			if (*ad2::addresses::versusMode != ad2::VersusMode::Deathmatch)
+			{
+				if (auto levelOpt = GetRandomLevel(world.type))
+				{
+					const level_pool::Level& level = levelOpt.value();
+					mod::Log(levelCategory, "Random: {}", level.gamePath);
+					return levelOpt;
+				}
+			}
+
+			if (auto levelOpt = world.GetLevelAtSlot(slot))
+			{
+				const level_pool::Level& level = levelOpt.value();
+				if (level.IsAtDefaultSlot())
+				{
+					// Already selected
+					return std::nullopt;
+				}
+
+				mod::Log(levelCategory, "Override: world={}({}) slot={} -> {}", worldType, world.type, slot, level.name);
+				return levelOpt;
+			}
+			else
+			{
+				mod::Log(levelCategory, "Failed Override: world={}({}) slot={} -> no slot (outside active pool)", worldType, world.type, slot);
+				return std::nullopt;
+			}
+		}
+
+		return std::nullopt;
+	}
+
+	// Replace the game's default level path composed string with the slot's actual path in the level pool
+	void GetLevelPathHook(std::string* levelPathOut, int worldType, int levelNum, bool forUi)
+	{
+		assert(getLevelPathOrig);
+		getLevelPathOrig(levelPathOut, worldType, levelNum, forUi);
+		if (auto levelOpt = GetCustomLevel(worldType, levelNum))
+		{
+			*levelPathOut = levelOpt->get().gamePath;
+		}
+
+		mod::LogVerbose(levelCategory, "world={}({}) levelNum={} forUi={} path=\"{}\" caller={}",
+		         worldType, ext::enchantum::cast_or(worldType, ad2::WorldType::Invalid), levelNum, forUi, *levelPathOut, ad2::MemoryOffset{ad2::functions::GetCallerReturnAddress()});
+	}
+#pragma endregion
 }
 
 #pragma region World
@@ -410,6 +567,11 @@ void level_pool::DrawUi()
 					selectedWorld.SetLevelsActive(std::function{[i](const Level&, size_t index) { return index == i;}});
 					ImGui::CloseCurrentPopup();
 				}
+				if (ImGui::Button("Reload"))
+				{
+					mod::Log("DEBUG", "Reload");
+					ImGui::CloseCurrentPopup();
+				}
 				ImGui::EndPopup();
 			}
 			ImGui::SameLine();
@@ -458,95 +620,35 @@ void level_pool::Init()
 
 	// Default initialize worldIndexByType to invalid value (size_t)-1
 	worldIndexByType.fill(static_cast<size_t>(-1));
+	if (ad2::resourcesPath.empty())
+	{
+		mod::Log(category, "Resources Path not defined");
+		return;
+	}
 
-	PoolInit();
+	std::filesystem::path versusLevelsPath = ad2::resourcesPath.append("levels").append("versus");
+	if (!std::filesystem::is_directory(versusLevelsPath))
+	{
+		mod::Log(category, "Versus Levels Path is not a valid directory {}", versusLevelsPath.string());
+		return;
+	}
+
+	int worldCount = 0;
+	for (auto& directoryEntry : std::filesystem::directory_iterator(versusLevelsPath, std::filesystem::directory_options::skip_permission_denied))
+	{
+		if (directoryEntry.is_directory())
+		{
+			AddWorld(directoryEntry.path());
+			++worldCount;
+		}
+	}
+
+	mod::Log(category, "{} worlds found under {}", worldCount, versusLevelsPath.string());
 	isInitialized = true;
 }
 
-bool level_pool::IsInitialized() { return isInitialized; }
-
-std::optional<std::reference_wrapper<const level_pool::Level>> level_pool::GetRandomLevel(ad2::WorldType worldType)
+bool level_pool::InstallHooks()
 {
-	if (randMode == RandMode::Off)
-	{
-		return std::nullopt;
-	}
-
-	std::vector<std::reference_wrapper<const Level>> levels;
-	auto addLevels = [&levels](std::optional<std::reference_wrapper<const World>> worldOpt, bool activeOnly)
-	{
-		if (worldOpt)
-		{
-			const World& world = *worldOpt;
-			for (const Level& level : world.levels)
-			{
-				if (level.active || !activeOnly)
-				{
-					levels.emplace_back(level);
-				}
-			}
-		}
-	};
-
-	switch (randMode)
-	{
-		case RandMode::WorldActive:
-		{
-			addLevels(GetWorld(worldType), true);
-			break;
-		}
-		case RandMode::World:
-		{
-			addLevels(GetWorld(worldType), false);
-			break;
-		}
-		case RandMode::AnyActive:
-		{
-			for (ad2::WorldType worldTypeCustom : enchantum::values_generator<ad2::WorldType>)
-			{
-				addLevels(GetWorld(worldTypeCustom), true);
-			}
-			break;
-		}
-		case RandMode::Any:
-		{
-			for (ad2::WorldType worldTypeCustom : enchantum::values_generator<ad2::WorldType>)
-			{
-				addLevels(GetWorld(worldTypeCustom), false);
-			}
-			break;
-		}
-	}
-
-	if (levels.empty())
-	{
-		return std::nullopt;
-	}
-
-	std::uniform_int_distribution randDistribution{1, static_cast<int>(levels.size())};
-	return levels[randDistribution(randEngine)];
-}
-
-std::optional<std::reference_wrapper<const level_pool::World>> level_pool::GetWorld(ad2::WorldType type)
-{
-	if (enchantum::contains(type))
-	{
-		size_t index = worldIndexByType[type];
-		if (index != static_cast<size_t>(-1))
-		{
-			return worlds[index];
-		}
-	}
-
-	return std::nullopt;
-}
-
-std::optional<std::reference_wrapper<const level_pool::World>> level_pool::GetWorld(std::underlying_type_t<ad2::WorldType> underlyingType)
-{
-	if (auto typeOpt = enchantum::cast<ad2::WorldType>(underlyingType))
-	{
-		return GetWorld(*typeOpt);
-	}
-
-	return std::nullopt;
+	return ad2::functions::HookFunction(ad2::addresses::getLevelPath, GetLevelPathHook, getLevelPathOrig, NAME_OF(ad2::addresses::getLevelPath)) &&
+		ad2::functions::HookFunction(ad2::addresses::getWorldData, GetWorldDataHook, getWorldDataOrig, NAME_OF(ad2::addresses::getWorldData));
 }

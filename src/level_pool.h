@@ -57,12 +57,6 @@ namespace level_pool
 	};
 
 	void Init();
+	bool InstallHooks();
 	void DrawUi();
-
-	bool IsInitialized();
-
-	std::optional<std::reference_wrapper<const Level>> GetRandomLevel(ad2::WorldType worldType);
-
-	std::optional<std::reference_wrapper<const World>> GetWorld(ad2::WorldType type);
-	std::optional<std::reference_wrapper<const World>> GetWorld(std::underlying_type_t<ad2::WorldType> underlyingType);
 }

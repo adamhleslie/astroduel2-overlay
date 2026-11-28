@@ -1,11 +1,52 @@
 #pragma once
 
-#include "ad2.h"
+#include <MinHook.h>
+#include <windows.h>
 
-// Function declarations - do not call, they are not defined!
-// See template type usage in ad2::addresses
+#include "ad2.h"
+#include "ad2_memory_offset.h"
+
 namespace ad2::functions
 {
+	namespace detail
+	{
+		constexpr std::string_view category = "hook";
+	}
+
+	// Hooks game function via Minhook.
+	template <typename T>
+	bool HookFunction(const MemoryOffset& target, T* hook, T*& original, const std::string& name)
+	{
+		LPVOID targetAddress = target.ToAddress();
+		LPVOID hookAddress = reinterpret_cast<LPVOID>(hook);
+		LPVOID* originalAddress = reinterpret_cast<LPVOID*>(&original);
+		if (MH_CreateHook(targetAddress, hookAddress, originalAddress) != MH_OK)
+		{
+			mod::Log(detail::category, "{} - MH_CreateHook failed at {}", name, target);
+			return false;
+		}
+		if (MH_EnableHook(targetAddress) != MH_OK)
+		{
+			mod::Log(detail::category, "{} - MH_EnableHook failed at {}", name, target);
+			MH_RemoveHook(targetAddress);
+			return false;
+		}
+		mod::Log(detail::category, "{} - Hook installed at {}", name, target);
+		return true;
+	}
+
+	// Helper function to get the calling address of a hooked game function.
+	// TODO: Refactor to use std::stacktrace
+	inline void* GetCallerReturnAddress()
+	{
+		// Skip over the caller of this function, to their caller (the caller's call site)
+		PVOID backTrace[1];
+		RtlCaptureStackBackTrace(1, 1, backTrace, nullptr);
+		return backTrace[0];
+	}
+
+	// Function declarations - do not call, they are not defined!
+	// See template type usage in ad2::addresses
 	WorldData* GetWorldData(WorldData* out, int worldType);
 	void GetLevelPath(std::string* levelPathOut, int worldType, int levelNum, bool forUi);
 }

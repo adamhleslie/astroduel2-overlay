@@ -1,4 +1,4 @@
-#include "hooks_iat.h"
+#include "filesystem_logging.h"
 
 #include <windows.h>
 #include <shlobj_core.h>
@@ -8,7 +8,7 @@
 
 namespace
 {
-	constexpr std::string_view category = "game";
+	constexpr std::string_view category = "filesystem";
 
 	// https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew
 	decltype(&CreateFileW) createFileWOrig = nullptr;
@@ -69,7 +69,7 @@ namespace
 	}
 }
 
-bool hooks::iat::InstallHooks()
+bool filesystem_logging::InstallHooks()
 {
 	return ad2::iat::HookIatForKernel(NAME_OF(CreateFileW), CreateFileWHook, createFileWOrig) &&
 		ad2::iat::HookIatForKernel(NAME_OF(GetFileAttributesW), GetFileAttributesWHook, getFileAttributesWOrig) &&

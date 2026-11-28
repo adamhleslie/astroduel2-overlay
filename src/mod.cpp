@@ -10,8 +10,7 @@
 
 #include "ad2.h"
 #include "ad2_addresses.h"
-#include "hooks_iat.h"
-#include "hooks_game.h"
+#include "filesystem_logging.h"
 #include "level_pool.h"
 #include "overlay.h"
 
@@ -109,7 +108,12 @@ void mod::Main()
 		return;
 	}
 
-	ad2::Init();
+	if (!ad2::Init())
+	{
+		Log(category, "ABORTING - ad2 not initialized");
+		return;
+	}
+
 	Log(category, "build {} {} | pid={} | dllModule={} ad2Module={}", __DATE__, __TIME__, GetCurrentProcessId(), reinterpret_cast<void*>(dllModule), reinterpret_cast<void*>(ad2::ad2Module));
 
 	// Read files from disk to build our level pool asap, since we are in a race condition against the game thread's unpack + file loading
@@ -129,12 +133,12 @@ void mod::Main()
 		return;
 	}
 
+	// Install level pool's hooks
+	level_pool::InstallHooks();
+
 	// Install Import Address Table hooks
 	if constexpr (verboseLoggingEnabled)
 	{
-		hooks::iat::InstallHooks();
+		filesystem_logging::InstallHooks();
 	}
-
-	// Install game hooks
-	hooks::game::InstallHooks();
 }

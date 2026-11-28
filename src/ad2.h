@@ -13,7 +13,7 @@ namespace ad2
 	// The game's resources directory ("Astro Duel 2/res")
 	extern std::filesystem::path resourcesPath;
 
-	void Init();
+	bool Init();
 
 #pragma region Game Data / Types
 	constexpr int levelPoolCap = 12; // Maximum number of levels to select from in the versus level pool (Pilot Hunters / Team Annihilation)

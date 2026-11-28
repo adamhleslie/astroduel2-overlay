@@ -28,8 +28,7 @@ add_library(steam_api64 SHARED
     src/mod.cpp
     src/ad2.cpp
     src/steam_forwards.cpp
-    src/hooks_iat.cpp
-    src/hooks_game.cpp
+    src/filesystem_logging.cpp
     src/level_pool.cpp
     src/overlay.cpp
     src/ad2_iat.cpp
