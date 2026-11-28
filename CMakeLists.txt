@@ -27,8 +27,8 @@ add_library(steam_api64 SHARED
     src/mod.cpp
     src/level_pool.cpp
     src/overlay.cpp
-    src/core/steam_forwards.cpp
-    src/core/dllmain.cpp
+    src/dll/steam_forwards.cpp
+    src/dll/dllmain.cpp
     src/ad2/ad2.cpp
     src/ad2/ad2_iat.cpp
     src/debug/filesystem_logging.cpp
