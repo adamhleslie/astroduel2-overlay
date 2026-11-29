@@ -24,6 +24,7 @@ namespace level_pool
 		bool active;
 		int slot;
 		int defaultSlot;
+		bool wantsReload;
 
 		bool IsAtDefaultSlot() const { return (defaultSlot > 0) && (slot == defaultSlot); }
 	};
@@ -40,7 +41,7 @@ namespace level_pool
 		int GetActiveLevelCount() const;
 		int GetLevelCountForGame() const;
 
-		std::optional<std::reference_wrapper<const Level>> GetLevelAtSlot(int slot) const;
+		std::optional<std::reference_wrapper<Level>> GetLevelAtSlot(int slot);
 
 		ad2::WorldType type;
 		std::string name;

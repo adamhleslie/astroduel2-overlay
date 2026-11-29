@@ -51,7 +51,7 @@ namespace
 			Sleep(unpackTestDelayMs);
 		}
 
-		debug::Log(unpackCategory, "TIMEOUT after {} - packed bytes at +0x26cce0: {:02X} {:02X} {:02X} .. {:02X} {:02X} {:02X}", getDuration(), prologue[0], prologue[1], prologue[2], prologue[17], prologue[18], prologue[19]);
+		debug::Log(unpackCategory, "TIMEOUT after {} - packed bytes at {}: {:02X} {:02X} {:02X} .. {:02X} {:02X} {:02X}", getDuration(), ad2::addresses::unpackPrologue, prologue[0], prologue[1], prologue[2], prologue[17], prologue[18], prologue[19]);
 		return false;
 	}
 }

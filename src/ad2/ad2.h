@@ -2,6 +2,7 @@
 
 #include <windows.h>
 #include <filesystem>
+#include <unordered_map>
 #include <enchantum/enchantum.hpp>
 
 // Astro Duel 2 base game content
@@ -51,12 +52,21 @@ namespace ad2
 
 	struct WorldData
 	{
-		int data0;
-		int data1;
-		int data3;
+		uint32_t data0;
+		uint32_t data1;
+		uint32_t data3;
 		int levelCount;
 	};
-	static_assert((sizeof(WorldData) == 16), "WorldData must be 16 bytes");
+	static_assert((sizeof(WorldData) == 16), "WorldData size mismatch");
+
+	struct TmxCache
+	{
+		void* vTable;
+		std::string fallbackTmx;
+		std::unordered_map<std::string, std::string> maps;
+		std::unordered_map<std::string, std::string> mapsData;
+	};
+	static_assert((sizeof(TmxCache) == 168), "TmxCache size mismatch");
 
 #pragma endregion
 }

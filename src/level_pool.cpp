@@ -34,6 +34,7 @@ namespace
 	// Options in overlay
 	size_t selectedWorldIndex = 0;
 	level_pool::RandMode randMode = level_pool::RandMode::Off;
+	bool autoReload = false;
 
 	std::mt19937 randEngine{std::random_device{}()};
 
@@ -168,7 +169,7 @@ namespace
 		debug::Log(category, "{} all worlds -- count={} applied to every world", active ? "RESET" : "CLEAR", active);
 	}
 
-	std::optional<std::reference_wrapper<const level_pool::World>> GetWorld(ad2::WorldType type)
+	std::optional<std::reference_wrapper<level_pool::World>> GetWorld(ad2::WorldType type)
 	{
 		if (enchantum::contains(type))
 		{
@@ -182,7 +183,7 @@ namespace
 		return std::nullopt;
 	}
 
-	std::optional<std::reference_wrapper<const level_pool::World>> GetWorld(std::underlying_type_t<ad2::WorldType> underlyingType)
+	std::optional<std::reference_wrapper<level_pool::World>> GetWorld(std::underlying_type_t<ad2::WorldType> underlyingType)
 	{
 		if (auto typeOpt = enchantum::cast<ad2::WorldType>(underlyingType))
 		{
@@ -192,20 +193,20 @@ namespace
 		return std::nullopt;
 	}
 
-	std::optional<std::reference_wrapper<const level_pool::Level>> GetRandomLevel(ad2::WorldType worldType)
+	std::optional<std::reference_wrapper<level_pool::Level>> GetRandomLevel(ad2::WorldType worldType)
 	{
 		if (randMode == level_pool::RandMode::Off)
 		{
 			return std::nullopt;
 		}
 
-		std::vector<std::reference_wrapper<const level_pool::Level>> levels;
-		auto addLevels = [&levels](std::optional<std::reference_wrapper<const level_pool::World>> worldOpt, bool activeOnly)
+		std::vector<std::reference_wrapper<level_pool::Level>> levels;
+		auto addLevels = [&levels](std::optional<std::reference_wrapper<level_pool::World>> worldOpt, bool activeOnly)
 		{
 			if (worldOpt)
 			{
-				const level_pool::World& world = *worldOpt;
-				for (const level_pool::Level& level : world.levels)
+				level_pool::World& world = *worldOpt;
+				for (level_pool::Level& level : world.levels)
 				{
 					if (level.active || !activeOnly)
 					{
@@ -286,7 +287,7 @@ namespace
 		return result;
 	}
 
-	std::optional<std::reference_wrapper<const level_pool::Level>> GetCustomLevel(int worldType, int slot)
+	std::optional<std::reference_wrapper<level_pool::Level>> GetCustomLevel(int worldType, int slot)
 	{
 		assert(level_pool::IsInitialized());
 		if (*ad2::addresses::versusMode == ad2::VersusMode::CashGrab)
@@ -297,29 +298,20 @@ namespace
 
 		if (auto worldOpt = GetWorld(worldType))
 		{
-			const level_pool::World& world = *worldOpt;
+			level_pool::World& world = *worldOpt;
 
 			// If not deathmatch, apply custom randomization
 			if (*ad2::addresses::versusMode != ad2::VersusMode::Deathmatch)
 			{
 				if (auto levelOpt = GetRandomLevel(world.type))
 				{
-					const level_pool::Level& level = levelOpt.value();
-					debug::Log(levelCategory, "Random: {}", level.gamePath);
+					debug::Log(levelCategory, "Random: {}", levelOpt.value().get().gamePath);
 					return levelOpt;
 				}
 			}
 
 			if (auto levelOpt = world.GetLevelAtSlot(slot))
 			{
-				const level_pool::Level& level = levelOpt.value();
-				if (level.IsAtDefaultSlot())
-				{
-					// Already selected
-					return std::nullopt;
-				}
-
-				debug::Log(levelCategory, "Override: world={}({}) slot={} -> {}", worldType, world.type, slot, level.name);
 				return levelOpt;
 			}
 			else
@@ -337,9 +329,35 @@ namespace
 	{
 		assert(getLevelPathOrig);
 		getLevelPathOrig(levelPathOut, worldType, levelNum, forUi);
+
+		bool wantsReload = autoReload;
 		if (auto levelOpt = GetCustomLevel(worldType, levelNum))
 		{
-			*levelPathOut = levelOpt->get().gamePath;
+			level_pool::Level& level = levelOpt.value();
+			if (level.wantsReload)
+			{
+				wantsReload = true;
+				level.wantsReload = false;
+			}
+
+			if (!level.IsAtDefaultSlot())
+			{
+				debug::Log(levelCategory, "Override: world={}({}) slot={} -> {}", worldType, worldType, levelNum, level.name);
+				*levelPathOut = level.gamePath;
+			}
+		}
+
+		if (wantsReload)
+		{
+			// Clear the global TMXCache so it is forced to be reloaded from the filesystem
+			if (ad2::addresses::tmxCache->maps.erase(*levelPathOut))
+			{
+				debug::Log(levelCategory, "Removed \"{}\" from global TMXCache for reload", *levelPathOut);
+			}
+			else
+			{
+				debug::Log(levelCategory, "Could not find \"{}\" in global TMXCache", *levelPathOut);
+			}
 		}
 
 		debug::LogVerbose(levelCategory, "world={}({}) levelNum={} forUi={} path=\"{}\" caller={}",
@@ -349,13 +367,12 @@ namespace
 }
 
 #pragma region World
-
 level_pool::World::World(std::string name, const std::vector<std::string>& levelNames)
 	: type{ext::enchantum::cast_lower_or(name, ad2::WorldType::Invalid)}
 	, name{std::move(name)}
 	, levels{levelNames.size()}
 {
-	for (const auto [i, levelName] : levelNames | std::ranges::views::enumerate)
+	for (const auto [i, levelName] : levelNames | std::views::enumerate)
 	{
 		levels[i] = Level
 		{
@@ -397,7 +414,7 @@ void level_pool::World::SetLevelsActive(std::function<bool(const Level&, size_t)
 {
 	int activeCount = 0;
 	int inactiveCount = 0;
-	for (const auto [i, level] : levels | std::ranges::views::enumerate)
+	for (const auto [i, level] : levels | std::views::enumerate)
 	{
 		level.active = activeCallback(level, i);
 		if (level.active)
@@ -417,7 +434,7 @@ void level_pool::World::SetLevelsActive(std::function<bool(const Level&, size_t)
 void level_pool::World::SetLevelsActive(bool active, std::function<bool(const Level&, size_t)> shouldModifyCallback)
 {
 	int modifiedCount = 0;
-	for (const auto [i, level] : levels | std::ranges::views::enumerate)
+	for (const auto [i, level] : levels | std::views::enumerate)
 	{
 		if (shouldModifyCallback(level, i))
 		{
@@ -456,11 +473,11 @@ int level_pool::World::GetLevelCountForGame() const
 	return (activeLevelCount == 1) ? 2 : activeLevelCount;
 }
 
-std::optional<std::reference_wrapper<const level_pool::Level>> level_pool::World::GetLevelAtSlot(int slot) const
+std::optional<std::reference_wrapper<level_pool::Level>> level_pool::World::GetLevelAtSlot(int slot)
 {
 	int count = 0;
 	long long firstSlotIndex = -1;
-	for (const auto [i, level] : levels | std::ranges::views::enumerate)
+	for (auto [i, level] : std::views::enumerate(levels))
 	{
 		if (level.slot == slot)
 		{
@@ -486,7 +503,6 @@ std::optional<std::reference_wrapper<const level_pool::Level>> level_pool::World
 
 	return std::nullopt;
 }
-
 #pragma endregion
 
 void level_pool::OnDrawOverlay()
@@ -527,6 +543,8 @@ void level_pool::OnDrawOverlay()
 		{
 			SetAllLevelsActive(false);
 		}
+		ImGui::SameLine();
+		ImGui::Checkbox("Auto Reload", &autoReload);
 		ImGui::Spacing();
 
 		// Custom randomized map selection (Pilot Hunters / Team Annihilation only)
@@ -544,7 +562,7 @@ void level_pool::OnDrawOverlay()
 		// World selection dropdown
 		if (ImGui::BeginCombo("##world", selectedWorld.name.c_str(), ImGuiComboFlags_HeightLargest))
 		{
-			for (const auto [i, world] : worlds | std::ranges::views::enumerate)
+			for (const auto [i, world] : worlds | std::views::enumerate)
 			{
 				if (ImGui::Selectable(world.name.c_str(), selectedWorldIndex == static_cast<size_t>(i)))
 				{
@@ -556,7 +574,7 @@ void level_pool::OnDrawOverlay()
 		ImGui::Spacing();
 
 		ImGui::BeginChild("##files", ImVec2{0, 0}, ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_NavFlattened);
-		for (const auto [i, level] : selectedWorld.levels | std::ranges::views::enumerate)
+		for (const auto [i, level] : selectedWorld.levels | std::views::enumerate)
 		{
 			if (ImGui::Checkbox(level.name.c_str(), &level.active))
 			{
@@ -571,7 +589,8 @@ void level_pool::OnDrawOverlay()
 				}
 				if (ImGui::Button("Reload"))
 				{
-					debug::Log("DEBUG", "Reload");
+					level.wantsReload = true;
+					debug::Log(category, "Requesting TMXCache clear for level \"{}\" at next level load.", level.gamePath);
 					ImGui::CloseCurrentPopup();
 				}
 				ImGui::EndPopup();

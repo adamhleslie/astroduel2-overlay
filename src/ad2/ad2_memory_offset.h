@@ -94,6 +94,17 @@ namespace ad2
 		using MemoryOffset::MemoryOffset;
 
 		T& operator*() const { return ToReference<T>(); }
+		std::conditional_t<std::is_pointer_v<T>, T, T*> operator->() const
+		{
+			if constexpr (std::is_pointer_v<T>)
+			{
+				return *ToAddress<T>();
+			}
+			else
+			{
+				return ToAddress<T>();    // address of the object at the offset
+			}
+		}
 	};
 }
 
