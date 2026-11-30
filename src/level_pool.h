@@ -24,7 +24,6 @@ namespace level_pool
 		bool active;
 		int slot;
 		int defaultSlot;
-		bool wantsReload;
 
 		bool IsAtDefaultSlot() const { return (defaultSlot > 0) && (slot == defaultSlot); }
 	};

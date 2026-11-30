@@ -46,6 +46,30 @@ namespace ad2::functions
 		return backTrace[0];
 	}
 
+	template<typename T>
+		requires std::is_function_v<T>
+	struct Hookable
+	{
+		using Type = T;
+
+		Hookable(MemoryOffsetOfFunction<T> offset, std::string name) : offset{offset}, name{name} { }
+
+		T* original = nullptr;
+		MemoryOffsetOfFunction<T> offset;
+		std::string name;
+
+		template<typename... Args>
+		auto operator()(Args&&... args) const
+		{
+			return offset()(std::forward<Args>(args)...);
+		}
+
+		bool Hook(T* hook)
+		{
+			return HookFunction(offset, hook, original, name);
+		}
+	};
+
 	// Function declarations - do not call, they are not defined!
 	// See template type usage in ad2::addresses
 	WorldData* GetWorldData(WorldData* out, int worldType);

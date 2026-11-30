@@ -11,6 +11,7 @@
 #include <shellapi.h>
 #include <enchantum/array.hpp>
 #include <imgui.h>
+#include <stacktrace>
 
 #include "ad2/ad2_addresses.h"
 #include "utilities/extensions_enchantum.h"
@@ -24,8 +25,8 @@ namespace
 	constexpr std::string_view levelCategory = "get-level";
 
 	// Hooked game functions
-	decltype(ad2::addresses::getWorldData)::Type* getWorldDataOrig = nullptr;
-	decltype(ad2::addresses::getLevelPath)::Type* getLevelPathOrig = nullptr;
+	ad2::functions::Hookable getWorldData{ad2::addresses::getWorldData, NAME_OF(ad2::addresses::getWorldData)};
+	ad2::functions::Hookable getLevelPath{ad2::addresses::getLevelPath, NAME_OF(ad2::addresses::getLevelPath)};
 
 	bool isInitialized = false;
 	std::vector<level_pool::World> worlds;
@@ -259,8 +260,8 @@ namespace
 	// Replace the requested world data's level count with our custom count from the level pool
 	ad2::WorldData* GetWorldDataHook(ad2::WorldData* worldConfig, int worldType)
 	{
-		assert(getWorldDataOrig);
-		ad2::WorldData* result = getWorldDataOrig(worldConfig, worldType);
+		assert(getWorldData.original);
+		ad2::WorldData* result = getWorldData.original(worldConfig, worldType);
 		assert(result == worldConfig);
 
 		if (auto worldOpt = GetWorld(worldType))
@@ -324,22 +325,28 @@ namespace
 		return std::nullopt;
 	}
 
+	void TryClearTmxCache(const std::string& gamePath, std::string_view logCategory = category)
+	{
+		// Clear the global TMXCache so it is forced to be reloaded from the filesystem
+		if (ad2::addresses::tmxCache->maps.erase(gamePath))
+		{
+			debug::Log(logCategory, "Removed \"{}\" from global TMXCache for reload", gamePath);
+		}
+		else
+		{
+			debug::Log(logCategory, "Could not find \"{}\" in global TMXCache", gamePath);
+		}
+	}
+
 	// Replace the game's default level path composed string with the slot's actual path in the level pool
 	void GetLevelPathHook(std::string* levelPathOut, int worldType, int levelNum, bool forUi)
 	{
-		assert(getLevelPathOrig);
-		getLevelPathOrig(levelPathOut, worldType, levelNum, forUi);
+		assert(getLevelPath.original);
+		getLevelPath.original(levelPathOut, worldType, levelNum, forUi);
 
-		bool wantsReload = autoReload;
 		if (auto levelOpt = GetCustomLevel(worldType, levelNum))
 		{
-			level_pool::Level& level = levelOpt.value();
-			if (level.wantsReload)
-			{
-				wantsReload = true;
-				level.wantsReload = false;
-			}
-
+			const level_pool::Level& level = levelOpt.value();
 			if (!level.IsAtDefaultSlot())
 			{
 				debug::Log(levelCategory, "Override: world={}({}) slot={} -> {}", worldType, worldType, levelNum, level.name);
@@ -347,17 +354,9 @@ namespace
 			}
 		}
 
-		if (wantsReload)
+		if (autoReload)
 		{
-			// Clear the global TMXCache so it is forced to be reloaded from the filesystem
-			if (ad2::addresses::tmxCache->maps.erase(*levelPathOut))
-			{
-				debug::Log(levelCategory, "Removed \"{}\" from global TMXCache for reload", *levelPathOut);
-			}
-			else
-			{
-				debug::Log(levelCategory, "Could not find \"{}\" in global TMXCache", *levelPathOut);
-			}
+			TryClearTmxCache(*levelPathOut, levelCategory);
 		}
 
 		debug::LogVerbose(levelCategory, "world={}({}) levelNum={} forUi={} path=\"{}\" caller={}",
@@ -545,6 +544,12 @@ void level_pool::OnDrawOverlay()
 		}
 		ImGui::SameLine();
 		ImGui::Checkbox("Auto Reload", &autoReload);
+		ImGui::SameLine();
+		if (ImGui::Button("Kill All Pilots"))
+		{
+			debug::Log({}, "RELOAD");
+
+		}
 		ImGui::Spacing();
 
 		// Custom randomized map selection (Pilot Hunters / Team Annihilation only)
@@ -589,8 +594,7 @@ void level_pool::OnDrawOverlay()
 				}
 				if (ImGui::Button("Reload"))
 				{
-					level.wantsReload = true;
-					debug::Log(category, "Requesting TMXCache clear for level \"{}\" at next level load.", level.gamePath);
+					TryClearTmxCache(level.gamePath);
 					ImGui::CloseCurrentPopup();
 				}
 				ImGui::EndPopup();
@@ -670,6 +674,5 @@ void level_pool::Init()
 
 bool level_pool::InstallHooks()
 {
-	return ad2::functions::HookFunction(ad2::addresses::getLevelPath, GetLevelPathHook, getLevelPathOrig, NAME_OF(ad2::addresses::getLevelPath)) &&
-		ad2::functions::HookFunction(ad2::addresses::getWorldData, GetWorldDataHook, getWorldDataOrig, NAME_OF(ad2::addresses::getWorldData));
+	return getWorldData.Hook(GetWorldDataHook) && getLevelPath.Hook(GetLevelPathHook);
 }

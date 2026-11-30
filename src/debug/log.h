@@ -15,6 +15,7 @@ namespace debug
 	const KNOWNFOLDERID logFileFolderId = FOLDERID_LocalAppData;
 	const std::wstring logFile = LR"(AstroDuel2\overlay.log)";
 	constexpr bool verboseLoggingEnabled = false;
+	constexpr std::string_view defaultCategory = "DEBUG";
 
 	namespace detail
 	{
@@ -25,7 +26,7 @@ namespace debug
 	bool InitLog();
 
 	// TODO: Add log view in overlay
-	// Log is called from several threads - stream must be initialized in mod::Main before any invocations
+	// Log is called from several threads - stream must be initialized by InitLog before any invocations
 	template<typename... Args>
 	void Log(std::string_view category, std::format_string<Args...> fmt, Args&&... args)
 	{
@@ -34,6 +35,11 @@ namespace debug
 			// Log file not initialized before call to Log
 			// TODO: Display error in overlay
 			return;
+		}
+
+		if (category.empty())
+		{
+			category = defaultCategory;
 		}
 
 		std::lock_guard guard{detail::logMutex};

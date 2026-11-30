@@ -94,6 +94,7 @@ namespace ad2
 		using MemoryOffset::MemoryOffset;
 
 		T& operator*() const { return ToReference<T>(); }
+
 		std::conditional_t<std::is_pointer_v<T>, T, T*> operator->() const
 		{
 			if constexpr (std::is_pointer_v<T>)
@@ -102,8 +103,22 @@ namespace ad2
 			}
 			else
 			{
-				return ToAddress<T>();    // address of the object at the offset
+				return ToAddress<T>();
 			}
+		}
+	};
+
+	template<typename T>
+		requires std::is_function_v<T>
+	struct MemoryOffsetOfFunction : MemoryOffset
+	{
+		using Type = T;
+		using MemoryOffset::MemoryOffset;
+
+		template<typename... Args>
+		auto operator()(Args&&... args) const
+		{
+			return ToAddress<T>()(std::forward<Args>(args)...);
 		}
 	};
 }
