@@ -8,7 +8,9 @@ In-game overlay mod for [**Astro Duel 2**](https://store.steampowered.com/app/65
 - Custom level loading (Versus only)
 - Level pool management (Versus only)
   - Custom level selection per-world
-  - New random level selection modes 
+  - New random level selection modes
+  - Level hot-reloading
+  - Hotkey to force round progression (great for iterating on levels!)
 
 ## Installation
 See [latest release](https://github.com/adamhleslie/astroduel2-overlay/releases).
