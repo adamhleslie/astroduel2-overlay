@@ -9,6 +9,7 @@
 #include "debug/log.h"
 #include "ad2/ad2_iat.h"
 #include "level_pool.h"
+#include "ad2/ad2_helpers.h"
 #include "utilities/name_of.h"
 
 namespace
@@ -29,7 +30,8 @@ namespace
 	bool isOverlayVisible = false;
 
 	const bool* keyboardState = nullptr;
-	bool wasHotkeyDown = false;
+	bool wasOverlayHotkeyDown = false;
+	bool wasNextRoundHotkeyDown = false;
 
 	SDL_GLContext SDL_GL_CreateContextHook(SDL_Window* window)
 	{
@@ -109,8 +111,8 @@ namespace
 
 	void PollInput()
 	{
-		bool isHotkeyDown = keyboardState[SDL_SCANCODE_GRAVE];
-		if (isHotkeyDown && !wasHotkeyDown)
+		bool isOverlayHotkeyDown = keyboardState[SDL_SCANCODE_GRAVE];
+		if (isOverlayHotkeyDown && !wasOverlayHotkeyDown)
 		{
 			isOverlayVisible = !isOverlayVisible;
 			if (isOverlayVisible)
@@ -124,8 +126,15 @@ namespace
 
 			debug::Log(category, "Overlay {}", isOverlayVisible ? "shown" : "hidden");
 		}
+		wasOverlayHotkeyDown = isOverlayHotkeyDown;
 
-		wasHotkeyDown = isHotkeyDown;
+		bool isNextRoundHotkeyDown = (keyboardState[SDL_SCANCODE_LCTRL] || keyboardState[SDL_SCANCODE_RCTRL]) && keyboardState[SDL_SCANCODE_R];
+		if (isNextRoundHotkeyDown && !wasNextRoundHotkeyDown)
+		{
+			bool success = ad2::helpers::TryForceNextRound();
+			debug::Log(category, "Force next round {}", success ? "succeeded" : "failed");
+		}
+		wasNextRoundHotkeyDown = isNextRoundHotkeyDown;
 	}
 
 	bool SDL_GL_SwapWindowHook(SDL_Window* window)

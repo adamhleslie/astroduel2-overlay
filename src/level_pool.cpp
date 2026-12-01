@@ -11,9 +11,9 @@
 #include <shellapi.h>
 #include <enchantum/array.hpp>
 #include <imgui.h>
-#include <stacktrace>
 
 #include "ad2/ad2_addresses.h"
+#include "ad2/ad2_helpers.h"
 #include "utilities/extensions_enchantum.h"
 #include "utilities/name_of.h"
 #include "debug/log.h"
@@ -545,11 +545,13 @@ void level_pool::OnDrawOverlay()
 		ImGui::SameLine();
 		ImGui::Checkbox("Auto Reload", &autoReload);
 		ImGui::SameLine();
-		if (ImGui::Button("Kill All Pilots"))
-		{
-			debug::Log({}, "RELOAD");
 
+		ImGui::BeginDisabled(!ad2::helpers::CanForceNextRound());
+		if (ImGui::Button("Next Round (ctrl+r)"))
+		{
+			ad2::helpers::TryForceNextRound();
 		}
+		ImGui::EndDisabled();
 		ImGui::Spacing();
 
 		// Custom randomized map selection (Pilot Hunters / Team Annihilation only)

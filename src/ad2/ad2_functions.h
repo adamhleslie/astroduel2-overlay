@@ -9,6 +9,15 @@
 
 namespace ad2::functions
 {
+	// Function declarations - do not call, they are not defined!
+	// See template type usage in ad2::addresses
+	WorldData* GetWorldData(WorldData* out, int worldType);
+	void GetLevelPath(std::string* levelPathOut, int worldType, int levelNum, bool forUi);
+	GameLayer* GetGameLayer();
+	void DestroyShip(Pilot* pilot);
+	VersusModeManager* GetVersusModeManager();
+	void DecideRoundEnd(VersusModeManager* versusModeManager, bool force);
+
 	namespace detail
 	{
 		constexpr std::string_view category = "hook";
@@ -69,9 +78,4 @@ namespace ad2::functions
 			return HookFunction(offset, hook, original, name);
 		}
 	};
-
-	// Function declarations - do not call, they are not defined!
-	// See template type usage in ad2::addresses
-	WorldData* GetWorldData(WorldData* out, int worldType);
-	void GetLevelPath(std::string* levelPathOut, int worldType, int levelNum, bool forUi);
 }

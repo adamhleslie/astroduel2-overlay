@@ -31,6 +31,7 @@ add_library(steam_api64 SHARED
     src/dll/dllmain.cpp
     src/ad2/ad2.cpp
     src/ad2/ad2_iat.cpp
+    src/ad2/ad2_helpers.cpp
     src/debug/filesystem_logging.cpp
     src/debug/log.cpp
 )

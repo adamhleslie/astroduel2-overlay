@@ -8,6 +8,10 @@ namespace ad2::addresses
 {
 	constexpr MemoryOffsetOfFunction<decltype(functions::GetWorldData)> getWorldData{0x2AE190};
 	constexpr MemoryOffsetOfFunction<decltype(functions::GetLevelPath)> getLevelPath{0x26C1C0};
+	constexpr MemoryOffsetOfFunction<decltype(functions::GetGameLayer)> getGameLayer{0x193290};
+	constexpr MemoryOffsetOfFunction<decltype(functions::DestroyShip)> destroyShip{0x20D600};
+	constexpr MemoryOffsetOfFunction<decltype(functions::GetVersusModeManager)> getVersusModeManager{0x26B450};
+	constexpr MemoryOffsetOfFunction<decltype(functions::DecideRoundEnd)> decideRoundEnd{0x27C2E0};
 
 	constexpr MemoryOffsetOfType<VersusMode> versusMode{0x5B9FF0};
 	constexpr MemoryOffsetOfType<TmxCache*> tmxCache{0x5DE838};
