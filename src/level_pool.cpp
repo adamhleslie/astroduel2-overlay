@@ -290,7 +290,7 @@ namespace
 
 	std::optional<std::reference_wrapper<level_pool::Level>> GetCustomLevel(int worldType, int slot)
 	{
-		assert(level_pool::IsInitialized());
+		assert(isInitialized);
 		if (*ad2::addresses::versusMode == ad2::VersusMode::CashGrab)
 		{
 			// Cash grab not supported
