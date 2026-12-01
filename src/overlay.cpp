@@ -174,16 +174,17 @@ bool overlay::Init()
 	assert(!isInitialized);
 
 	const int sdlVersion = SDL_GetVersion();
-	debug::Log(category, "SDL Version: {}.{}.{}", SDL_VERSIONNUM_MAJOR(sdlVersion), SDL_VERSIONNUM_MINOR(sdlVersion), SDL_VERSIONNUM_MICRO(sdlVersion));
+	debug::Log(category, "SDL Version: {}.{}.{}", SDL_VERSIONNUM_MAJOR(sdlVersion), SDL_VERSIONNUM_MINOR(sdlVersion),
+	           SDL_VERSIONNUM_MICRO(sdlVersion));
 
 	// Cache pointer to keyboard for future polling
 	keyboardState = SDL_GetKeyboardState(nullptr);
 
 	// Hook SDL iat
 	if (!ad2::iat::HookIatForModule("SDL3.dll", NAME_OF(SDL_GL_CreateContext), SDL_GL_CreateContextHook, sdl_gl_createContextOrig) ||
-		!ad2::iat::HookIatForModule("SDL3.dll", NAME_OF(SDL_GL_DestroyContext), SDL_GL_DestroyContextHook, sdl_gl_destroyContextOrig) ||
-		!ad2::iat::HookIatForModule("SDL3.dll", NAME_OF(SDL_PollEvent), SDL_PollEventHook, sdl_pollEventOrig) ||
-		!ad2::iat::HookIatForModule("SDL3.dll", NAME_OF(SDL_GL_SwapWindow), SDL_GL_SwapWindowHook, sdl_gl_swapWindowOrig))
+	    !ad2::iat::HookIatForModule("SDL3.dll", NAME_OF(SDL_GL_DestroyContext), SDL_GL_DestroyContextHook, sdl_gl_destroyContextOrig) ||
+	    !ad2::iat::HookIatForModule("SDL3.dll", NAME_OF(SDL_PollEvent), SDL_PollEventHook, sdl_pollEventOrig) ||
+	    !ad2::iat::HookIatForModule("SDL3.dll", NAME_OF(SDL_GL_SwapWindow), SDL_GL_SwapWindowHook, sdl_gl_swapWindowOrig))
 	{
 		return false;
 	}

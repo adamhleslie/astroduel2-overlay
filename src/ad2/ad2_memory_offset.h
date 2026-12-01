@@ -30,8 +30,8 @@ namespace ad2
 	// the base memory address for the module
 	struct MemoryOffset
 	{
-		explicit constexpr MemoryOffset(uintptr_t offset) : offset(offset) {}
-		explicit MemoryOffset(const void* address) : offset(GetOffset(ad2Module, address)) {}
+		explicit constexpr MemoryOffset(uintptr_t offset) : offset(offset) { }
+		explicit MemoryOffset(const void* address) : offset(GetOffset(ad2Module, address)) { }
 
 		constexpr explicit operator uintptr_t() const { return offset; }
 

@@ -29,10 +29,11 @@ namespace
 	}
 
 	HANDLE WINAPI CreateFileWHook(LPCWSTR lpFileName, DWORD dwDesiredAccess, DWORD dwShareMode, LPSECURITY_ATTRIBUTES lpSecurityAttributes,
-		DWORD dwCreationDisposition, DWORD dwFlagsAndAttributes, HANDLE hTemplateFile)
+	                              DWORD dwCreationDisposition, DWORD dwFlagsAndAttributes, HANDLE hTemplateFile)
 	{
 		assert(createFileWOrig);
-		HANDLE result = createFileWOrig(lpFileName, dwDesiredAccess, dwShareMode, lpSecurityAttributes, dwCreationDisposition, dwFlagsAndAttributes, hTemplateFile);
+		HANDLE result = createFileWOrig(lpFileName, dwDesiredAccess, dwShareMode, lpSecurityAttributes, dwCreationDisposition, dwFlagsAndAttributes,
+		                                hTemplateFile);
 		debug::LogVerbose(category, "CreateFileW {} (result={}, error={})", LPCWSTRToString(lpFileName), result, GetLastError());
 		return result;
 	}
@@ -41,7 +42,8 @@ namespace
 	{
 		assert(getFileAttributesWOrig);
 		DWORD result = getFileAttributesWOrig(lpFileName);
-		debug::LogVerbose(category, "GetFileAttributesW {} (result={:#x}{}, error={})", LPCWSTRToString(lpFileName), result, (result == INVALID_FILE_ATTRIBUTES ? " NOT-FOUND" : ""), GetLastError());
+		debug::LogVerbose(category, "GetFileAttributesW {} (result={:#x}{}, error={})", LPCWSTRToString(lpFileName), result,
+		                  (result == INVALID_FILE_ATTRIBUTES ? " NOT-FOUND" : ""), GetLastError());
 		return result;
 	}
 
@@ -73,6 +75,6 @@ namespace
 bool debug::filesystem_logging::InstallHooks()
 {
 	return ad2::iat::HookIatForKernel(NAME_OF(CreateFileW), CreateFileWHook, createFileWOrig) &&
-		ad2::iat::HookIatForKernel(NAME_OF(GetFileAttributesW), GetFileAttributesWHook, getFileAttributesWOrig) &&
-		ad2::iat::HookIatForModule("shell32.dll", NAME_OF(SHGetKnownFolderPath), SHGetKnownFolderPathHook, shGetKnownFolderOrig);
+	       ad2::iat::HookIatForKernel(NAME_OF(GetFileAttributesW), GetFileAttributesWHook, getFileAttributesWOrig) &&
+	       ad2::iat::HookIatForModule("shell32.dll", NAME_OF(SHGetKnownFolderPath), SHGetKnownFolderPathHook, shGetKnownFolderOrig);
 }

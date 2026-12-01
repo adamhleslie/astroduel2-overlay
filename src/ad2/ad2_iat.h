@@ -8,7 +8,7 @@ namespace ad2::iat
 	// Overwrites an address in the game's import address table.
 	bool HookIat(uintptr_t address, uintptr_t hookAddress, const std::string& name);
 
-	template <typename T>
+	template<typename T>
 	bool HookIatForModule(const std::string& module, const std::string& name, T* hook, T*& original)
 	{
 		HMODULE handle = GetModuleHandleA(module.c_str());
@@ -26,10 +26,10 @@ namespace ad2::iat
 	}
 
 	// Kernel DLL Hook variant: slots may hold the kernelbase target or the kernel32 forwarder
-	template <typename T>
+	template<typename T>
 	bool HookIatForKernel(const std::string& name, T* hook, T*& original)
 	{
 		return HookIatForModule("kernel32.dll", name, hook, original) ||
-			   HookIatForModule("kernelbase.dll", name, hook, original);
+		       HookIatForModule("kernelbase.dll", name, hook, original);
 	}
 }

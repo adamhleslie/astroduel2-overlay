@@ -24,7 +24,7 @@ namespace ad2::functions
 	}
 
 	// Hooks game function via Minhook.
-	template <typename T>
+	template<typename T>
 	bool HookFunction(const MemoryOffset& target, T* hook, T*& original, const std::string& name)
 	{
 		LPVOID targetAddress = target.ToAddress();

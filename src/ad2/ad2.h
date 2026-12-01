@@ -17,8 +17,8 @@ namespace ad2
 	bool Init();
 
 #pragma region Game Data / Types
-	#define ASSERT_OFFSET(T, f, offset) static_assert(offsetof(T, f) == (offset), #T "::" #f " offset mismatch")
-	#define ASSERT_SIZE(T, size) static_assert(sizeof(T) == size, #T " size mismatch")
+#define ASSERT_OFFSET(T, f, offset) static_assert(offsetof(T, f) == (offset), #T "::" #f " offset mismatch")
+#define ASSERT_SIZE(T, size) static_assert(sizeof(T) == size, #T " size mismatch")
 
 	constexpr int levelPoolCap = 12; // Maximum number of levels to select from in the versus level pool (Pilot Hunters / Team Annihilation)
 	constexpr int levelDeathmatchCap = 20; // Maximum number of levels shown in the deathmatch level select UI
@@ -98,8 +98,8 @@ namespace ad2
 
 	struct VersusModeManager;
 
-	#undef ASSERT_SIZE
-	#undef ASSERT_OFFSET
+#undef ASSERT_SIZE
+#undef ASSERT_OFFSET
 #pragma endregion
 }
 

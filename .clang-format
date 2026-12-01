@@ -1,0 +1,74 @@
+﻿---
+Language: Cpp
+BasedOnStyle: Microsoft
+Standard: Latest
+
+# Line endings / whitespace
+LineEnding: DeriveCRLF
+InsertNewlineAtEOF: true
+
+# Indentation
+UseTab: ForContinuationAndIndentation
+TabWidth: 4
+IndentWidth: 4
+ContinuationIndentWidth: 4
+ConstructorInitializerIndentWidth: 4
+AccessModifierOffset: -4
+NamespaceIndentation: All
+IndentCaseLabels: true
+IndentCaseBlocks: false
+IndentPPDirectives: None
+IndentRequiresClause: true
+AlignAfterOpenBracket: false
+
+# Braces
+BreakBeforeBraces: Allman
+BraceWrapping:
+  AfterCaseLabel: true
+  AfterClass: true
+  AfterControlStatement: Always
+  AfterEnum: true
+  AfterFunction: true
+  AfterNamespace: true
+  AfterStruct: true
+  AfterUnion: true
+  AfterExternBlock: true
+  BeforeCatch: true
+  BeforeElse: true
+  BeforeLambdaBody: true
+  SplitEmptyFunction: false
+  SplitEmptyRecord: false
+  SplitEmptyNamespace: false
+
+# Line breaking
+ColumnLimit: 150
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: false
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortLambdasOnASingleLine: All
+AllowShortEnumsOnASingleLine: false
+BreakTemplateDeclarations: Yes
+RequiresClausePosition: OwnLine
+BreakConstructorInitializers: BeforeComma
+PackConstructorInitializers: CurrentLine
+BreakBeforeBinaryOperators: None
+SeparateDefinitionBlocks: Leave
+
+# Spacing
+PointerAlignment: Left
+ReferenceAlignment: Left
+SpaceAfterTemplateKeyword: false
+SpaceBeforeParens: ControlStatements
+SpacesInAngles: Never
+Cpp11BracedListStyle: true
+SpaceBeforeCpp11BracedList: false
+SpacesBeforeTrailingComments: 1
+
+# Includes / misc
+SortIncludes: Never
+FixNamespaceComments: false
+MaxEmptyLinesToKeep: 1
+KeepEmptyLinesAtTheStartOfBlocks: false
+ReflowComments: Never
+...

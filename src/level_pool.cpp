@@ -143,11 +143,12 @@ namespace
 		if (world.levels.size() < 2)
 		{
 			debug::Log(category, "WARNING {}: only {} level(s) found (< 2) - {}",
-				world.name, world.levels.size(), activeCount, (activeCount == 1 ? "pool count faked to 2 (single-map mode)" : "crash expected"));
+			           world.name, world.levels.size(), activeCount,
+			           (activeCount == 1 ? "pool count faked to 2 (single-map mode)" : "crash expected"));
 		}
 
 		debug::Log(category, "{}: {} levels in pool ({} cash grab maps skipped){}",
-			world.name, world.levels.size(), cashGrabLevels, (!enchantum::contains(world.type)) ? " [worldType unknown, will be unused]" : "");
+		           world.name, world.levels.size(), cashGrabLevels, (!enchantum::contains(world.type)) ? " [worldType unknown, will be unused]" : "");
 	}
 
 	void SetAllLevelsActive(bool active)
@@ -272,18 +273,21 @@ namespace
 			{
 				if (override > 0)
 				{
-					debug::Log(worldDataCategory, "Override: worldType={}({}) levelCount={} -> {}", worldType, world.type, worldConfig->levelCount, override);
+					debug::Log(worldDataCategory, "Override: worldType={}({}) levelCount={} -> {}", worldType, world.type, worldConfig->levelCount,
+					           override);
 					result->levelCount = override;
 				}
 				else
 				{
-					debug::Log(worldDataCategory, "Failed Override: worldType={}({}) levelCount={} -> 0", worldType, world.type, worldConfig->levelCount);
+					debug::Log(worldDataCategory, "Failed Override: worldType={}({}) levelCount={} -> 0", worldType, world.type,
+					           worldConfig->levelCount);
 				}
 			}
 		}
 
 		debug::LogVerbose(worldDataCategory, "worldType={}({}) levelCount={} caller={}", worldType,
-			ext::enchantum::cast_or(worldType, ad2::WorldType::Invalid), worldConfig->levelCount, ad2::MemoryOffset{ad2::functions::GetCallerReturnAddress()});
+		                  ext::enchantum::cast_or(worldType, ad2::WorldType::Invalid), worldConfig->levelCount,
+		                  ad2::MemoryOffset{ad2::functions::GetCallerReturnAddress()});
 
 		return result;
 	}
@@ -360,7 +364,8 @@ namespace
 		}
 
 		debug::LogVerbose(levelCategory, "world={}({}) levelNum={} forUi={} path=\"{}\" caller={}",
-		         worldType, ext::enchantum::cast_or(worldType, ad2::WorldType::Invalid), levelNum, forUi, *levelPathOut, ad2::MemoryOffset{ad2::functions::GetCallerReturnAddress()});
+		                  worldType, ext::enchantum::cast_or(worldType, ad2::WorldType::Invalid), levelNum, forUi, *levelPathOut,
+		                  ad2::MemoryOffset{ad2::functions::GetCallerReturnAddress()});
 	}
 #pragma endregion
 }
@@ -368,8 +373,8 @@ namespace
 #pragma region World
 level_pool::World::World(std::string name, const std::vector<std::string>& levelNames)
 	: type{ext::enchantum::cast_lower_or(name, ad2::WorldType::Invalid)}
-	, name{std::move(name)}
-	, levels{levelNames.size()}
+	  , name{std::move(name)}
+	  , levels{levelNames.size()}
 {
 	for (const auto [i, levelName] : levelNames | std::views::enumerate)
 	{
@@ -390,7 +395,7 @@ level_pool::World::World(std::string name, const std::vector<std::string>& level
 int level_pool::World::UpdateSlots()
 {
 	int slotCount = 0;
-	for (Level& level: levels)
+	for (Level& level : levels)
 	{
 		level.slot = (level.active ? ++slotCount : 0);
 	}
@@ -591,7 +596,7 @@ void level_pool::OnDrawOverlay()
 			{
 				if (ImGui::Button("Select Exclusive"))
 				{
-					selectedWorld.SetLevelsActive(std::function{[i](const Level&, size_t index) { return index == i;}});
+					selectedWorld.SetLevelsActive(std::function{[i](const Level&, size_t index) { return index == i; }});
 					ImGui::CloseCurrentPopup();
 				}
 				if (ImGui::Button("Reload"))

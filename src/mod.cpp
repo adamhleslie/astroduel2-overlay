@@ -18,7 +18,7 @@ namespace
 {
 	constexpr std::string_view category = "mod";
 	constexpr std::string_view unpackCategory = "unpack-gate";
-	
+
 	// When DLL loaded, the VMP stub has NOT run yet and not unpacked the game's executable yet.
 	// Poll until the unpacked image is verifiable, checking the 20-byte prologue defined in ad2::addresses.
 	constexpr int unpackTestIterations = 450;
@@ -51,7 +51,8 @@ namespace
 			Sleep(unpackTestDelayMs);
 		}
 
-		debug::Log(unpackCategory, "TIMEOUT after {} - packed bytes at {}: {:02X} {:02X} {:02X} .. {:02X} {:02X} {:02X}", getDuration(), ad2::addresses::unpackPrologue, prologue[0], prologue[1], prologue[2], prologue[17], prologue[18], prologue[19]);
+		debug::Log(unpackCategory, "TIMEOUT after {} - packed bytes at {}: {:02X} {:02X} {:02X} .. {:02X} {:02X} {:02X}", getDuration(),
+		           ad2::addresses::unpackPrologue, prologue[0], prologue[1], prologue[2], prologue[17], prologue[18], prologue[19]);
 		return false;
 	}
 }
@@ -70,7 +71,8 @@ void mod::Main()
 		return;
 	}
 
-	debug::Log(category, "build {} {} | pid={} | dllModule={} ad2Module={}", __DATE__, __TIME__, GetCurrentProcessId(), reinterpret_cast<void*>(dllModule), reinterpret_cast<void*>(ad2::ad2Module));
+	debug::Log(category, "build {} {} | pid={} | dllModule={} ad2Module={}", __DATE__, __TIME__, GetCurrentProcessId(),
+	           reinterpret_cast<void*>(dllModule), reinterpret_cast<void*>(ad2::ad2Module));
 
 	// Read files from disk to build our level pool asap, since we are in a race condition against the game thread's unpack + file loading
 	level_pool::Init();

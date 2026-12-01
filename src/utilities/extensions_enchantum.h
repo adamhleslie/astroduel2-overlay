@@ -23,14 +23,14 @@ namespace ext::enchantum
 	{
 		std::string name;
 		std::ranges::transform(::enchantum::to_string(value), std::back_inserter(name),
-			[](const unsigned char c) { return std::tolower(c); });
+		                       [](const unsigned char c) { return std::tolower(c); });
 		return name;
 	}
 
 	template<::enchantum::Enum E>
 	std::optional<E> cast_lower(const std::string& name)
 	{
-		return ::enchantum::cast<E>(name,[](const char a, const char b)
+		return ::enchantum::cast<E>(name, [](const char a, const char b)
 		{
 			return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b));
 		});
