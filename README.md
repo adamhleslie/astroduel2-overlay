@@ -47,7 +47,7 @@ Instead, the `RelWithDebInfo` configuration uses the MSVC flag `-UNDEBUG` to ena
 For more info on the vcpkg integration, see [CMakePresets.json](CMakePresets.json) and 
 [vcpkg in CMake projects](https://learn.microsoft.com/en-us/vcpkg/users/buildsystems/cmake-integration).
 
-Minhook uses a custom overlay port implemented to build a static library. For more info, see [overlay-ports/minhook](overlay-ports/minhook)
+Minhook uses a custom overlay port implemented to build a static library. For more info, see [overlay-ports/minhook](tools/overlay-ports/minhook)
 and [Overlay ports](https://learn.microsoft.com/en-us/vcpkg/concepts/overlay-ports).
 
 ## Implementation
