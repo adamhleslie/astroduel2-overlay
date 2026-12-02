@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <filesystem>
+#include <thread>
 
 #include "ad2/ad2.h"
 #include "ad2/ad2_addresses.h"
@@ -48,7 +49,8 @@ namespace
 			{
 				debug::Log(unpackCategory, "Still packed after {:.2f}s ...", getDuration());
 			}
-			Sleep(unpackTestDelayMs);
+
+			std::this_thread::sleep_for(std::chrono::milliseconds{unpackTestDelayMs});
 		}
 
 		debug::Log(unpackCategory, "TIMEOUT after {} - packed bytes at {}: {:02X} {:02X} {:02X} .. {:02X} {:02X} {:02X}", getDuration(),
