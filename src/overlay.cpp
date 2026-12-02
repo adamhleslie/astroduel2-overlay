@@ -174,8 +174,7 @@ bool overlay::Init()
 	assert(!isInitialized);
 
 	const int sdlVersion = SDL_GetVersion();
-	debug::Log(category, "SDL Version: {}.{}.{}", SDL_VERSIONNUM_MAJOR(sdlVersion), SDL_VERSIONNUM_MINOR(sdlVersion),
-	           SDL_VERSIONNUM_MICRO(sdlVersion));
+	debug::Log(category, "SDL Version: {}.{}.{}", SDL_VERSIONNUM_MAJOR(sdlVersion), SDL_VERSIONNUM_MINOR(sdlVersion), SDL_VERSIONNUM_MICRO(sdlVersion));
 
 	// Cache pointer to keyboard for future polling
 	keyboardState = SDL_GetKeyboardState(nullptr);
